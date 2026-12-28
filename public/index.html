@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AeroForge — Drones, Parts & Live Tracking</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="newyear.css" />
+  </head>
+  <body>
+    <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+    <div class="xmas-bar">
+      <span class="santa-emoji">🥳</span>
+      <strong>NEW YEAR 2027 SALE IS LIVE:</strong> Up to
+      <strong>20% OFF</strong> Pro Drones, Batteries &amp; FPV Gear · Admin
+      Coupons &amp; 7-Day Returns!
+      <span class="santa-emoji">🎆</span>
+      <span id="nyCountdown" class="ny-countdown"></span>
+      <button id="toggleFireworksBtn" class="snow-toggle" type="button">🎆 Fireworks: ON</button>
+      <button id="toggleSnowBtn" class="snow-toggle" title="Toggle Snow">
+        ❄️ Snow: ON
+      </button>
+    </div>
+
+    <header class="navbar">
+      <div class="nav-inner">
+        <button class="brand" data-view="catalog">
+          <svg
+            class="brand-logo"
+            viewBox="0 0 40 40"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <rect width="40" height="40" rx="11" fill="#0F172A" />
+            <path
+              d="M12 12L28 28M28 12L12 28"
+              stroke="#38BDF8"
+              stroke-width="2.6"
+              stroke-linecap="round"
+            />
+            <circle cx="12" cy="12" r="4.5" stroke="#F8FAFC" stroke-width="2" />
+            <circle cx="28" cy="12" r="4.5" stroke="#F8FAFC" stroke-width="2" />
+            <circle cx="12" cy="28" r="4.5" stroke="#F8FAFC" stroke-width="2" />
+            <circle cx="28" cy="28" r="4.5" stroke="#F8FAFC" stroke-width="2" />
+            <circle cx="20" cy="20" r="3.5" fill="#EF4444" />
+          </svg>
+          <div class="brand-text">
+            <span>AeroForge</span>
+            <small>DRONES &amp; PARTS</small>
+          </div>
+        </button>
+
+        <nav class="nav-links">
+          <button class="nav-btn active" data-view="catalog">Shop</button>
+          <button class="nav-btn" data-view="wishlist">Wishlist</button>
+          <button class="nav-btn" data-view="sell">Buy &amp; Sell</button>
+          <button class="nav-btn" data-view="track">Track Order</button>
+          <button class="nav-btn" data-view="orders">My Orders</button>
+          <button
+            class="nav-btn admin-pill"
+            id="navAdminBtn"
+            data-view="admin"
+            style="display: none"
+          >
+            Admin Panel
+          </button>
+        </nav>
+
+        <div class="nav-actions">
+          <button
+            id="compareBarBtn"
+            class="btn btn-outline"
+            style="display: none"
+          >
+            ⚖️ Compare (<span id="compareCount">0</span>)
+          </button>
+          <button id="authBtn" class="btn btn-outline">Sign In</button>
+          <button id="cartBtn" class="btn btn-primary cart-btn">
+            🛒 <span>Cart</span> <span id="cartCount" class="badge">0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section id="view-catalog" class="view active">
+        <div class="hero">
+          <div class="hero-copy">
+            <div class="hero-badge">
+              🎉 New Year Drone Fest · Instant Live Tracking
+            </div>
+            <h1>Build. Fly. Track Every Flight Part Live.</h1>
+            <p>
+              Shop flagship 4K drones, LiPo batteries, carbon frames, FPV
+              cameras, and controllers—with promo codes, side-by-side
+              comparison, ratings, and 7-day returns.
+            </p>
+            <div class="hero-cta">
+              <button
+                class="btn btn-christmas"
+                onclick="
+                  document
+                    .getElementById('catalogGrid')
+                    .scrollIntoView({ behavior: 'smooth' })
+                "
+              >
+                Explore New Year Sale
+              </button>
+              <button class="btn btn-ghost-light" data-view="track">
+                Track a Package →
+              </button>
+            </div>
+          </div>
+          <div class="hero-visual">
+            <div class="santa-float">🚁🎆</div>
+            <img
+              src="https://images.unsplash.com/photo-1507582020474-9a35b7d455d9?auto=format&fit=crop&w=900&q=80"
+              alt="Featured Drone"
+            />
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-wrap">
+            <span>🔍</span>
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="Search drones, 6S LiPo, propellers, frames..."
+            />
+          </div>
+          <select id="conditionFilter">
+            <option value="All">All Conditions</option>
+            <option value="New">New</option>
+            <option value="Refurbished">Refurbished</option>
+            <option value="Used">Used</option>
+          </select>
+        </div>
+
+        <div id="categoryChips" class="chips"></div>
+        <div id="catalogGrid" class="product-grid"></div>
+      </section>
+
+      <section id="view-wishlist" class="view">
+        <div class="section-head">
+          <div>
+            <h2>Saved Wishlist</h2>
+            <p>Drones and spare parts you bookmarked for later.</p>
+          </div>
+        </div>
+        <div id="wishlistGrid" class="product-grid"></div>
+      </section>
+
+      <section id="view-sell" class="view">
+        <div class="section-head">
+          <div>
+            <h2>Buy &amp; Sell Marketplace</h2>
+            <p>
+              List your drone or spare parts for sale, edit pricing/stock, or
+              remove your listings.
+            </p>
+          </div>
+        </div>
+        <div class="split-layout">
+          <form id="listingForm" class="card form-card">
+            <h3 id="listingFormTitle">Create New Listing</h3>
+            <input type="hidden" id="editProductId" />
+            <label
+              >Item Name
+              <input
+                id="pName"
+                required
+                placeholder="e.g. T-Motor F60 Pro IV 1950KV"
+            /></label>
+            <div class="row-2">
+              <label
+                >Category
+                <select id="pCategory" required>
+                  <option>Drones</option>
+                  <option>Batteries</option>
+                  <option>Propellers</option>
+                  <option>Frames</option>
+                  <option>Cameras</option>
+                  <option>Controllers</option>
+                </select>
+              </label>
+              <label
+                >Condition
+                <select id="pCondition" required>
+                  <option>New</option>
+                  <option>Refurbished</option>
+                  <option>Used</option>
+                </select>
+              </label>
+            </div>
+            <div class="row-2">
+              <label
+                >Price (₹) <input id="pPrice" type="number" min="0" required
+              /></label>
+              <label
+                >Sale Price (₹ optional)
+                <input id="pSalePrice" type="number" min="0"
+              /></label>
+            </div>
+            <label
+              >Stock Qty
+              <input id="pStock" type="number" min="0" required value="5"
+            /></label>
+            <label
+              >Short Specs
+              <input
+                id="pSpec"
+                required
+                placeholder="e.g. 4S-6S · 5mm Shaft · 32g"
+            /></label>
+            <label
+              >Image URL <input id="pImage" placeholder="https://..."
+            /></label>
+            <label
+              >Description
+              <textarea
+                id="pDesc"
+                rows="3"
+                placeholder="Condition notes, flight hours, included accessories..."
+              ></textarea>
+            </label>
+            <div class="row-2">
+              <button type="submit" class="btn btn-primary" id="saveListingBtn">
+                Publish Listing
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline"
+                id="cancelEditBtn"
+                style="display: none"
+              >
+                Cancel Edit
+              </button>
+            </div>
+          </form>
+
+          <div class="card">
+            <h3>Active Marketplace Listings</h3>
+            <div id="myListingsWrap" class="table-wrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-track" class="view">
+        <div class="track-hero card">
+          <h2>Real-Time Order &amp; Part Tracking</h2>
+          <p>
+            Enter your unique Tracking ID (e.g. <code>AF-A1B2C3-1234</code>) to
+            watch live checkpoints from order placement to delivery.
+          </p>
+          <div class="track-search">
+            <input
+              id="trackInput"
+              type="text"
+              placeholder="Enter Tracking ID..."
+            />
+            <button id="trackSearchBtn" class="btn btn-primary">
+              Track Live
+            </button>
+          </div>
+        </div>
+        <div id="trackResult"></div>
+      </section>
+
+      <section id="view-orders" class="view">
+        <div class="section-head">
+          <div>
+            <h2>My Orders</h2>
+            <p>
+              Download receipts, rate delivered items, or request a return
+              within 7 days of delivery.
+            </p>
+          </div>
+        </div>
+        <div id="ordersList"></div>
+      </section>
+
+      <section id="view-admin" class="view">
+        <div class="section-head">
+          <div>
+            <h2>
+              Admin Control Center
+              <span class="lock-badge">🔒 Single-Admin Locked</span>
+            </h2>
+            <p>
+              Monitor sales, manage promo codes, control stock, handle returns,
+              and push live delivery updates.
+            </p>
+          </div>
+        </div>
+        <div id="adminStats" class="stats-grid"></div>
+
+        <div class="card" style="margin-top: 1.5rem">
+          <h3>🎟️ Coupon Code Manager (Admin Only)</h3>
+          <form id="couponForm" class="coupon-grid">
+            <input
+              id="cCode"
+              required
+              placeholder="Code (e.g. NEWYEAR20)"
+              style="text-transform: uppercase"
+            />
+            <select id="cType">
+              <option value="percent">Percent (%)</option>
+              <option value="flat">Flat (₹)</option>
+            </select>
+            <input
+              id="cValue"
+              type="number"
+              min="1"
+              required
+              placeholder="Discount value"
+            />
+            <input
+              id="cMin"
+              type="number"
+              min="0"
+              value="0"
+              placeholder="Min order (₹)"
+            />
+            <input
+              id="cMaxUses"
+              type="number"
+              min="1"
+              value="100"
+              placeholder="Max uses"
+            />
+            <button type="submit" class="btn btn-christmas">
+              Create Coupon
+            </button>
+          </form>
+          <div id="adminCouponsWrap" class="table-wrap"></div>
+        </div>
+
+        <div class="card" style="margin-top: 1.5rem">
+          <h3>Incoming Orders &amp; Live Shipment Control</h3>
+          <div id="adminOrdersWrap" class="table-wrap"></div>
+        </div>
+        <div class="card" style="margin-top: 1.5rem">
+          <h3>7-Day Return Requests</h3>
+          <div id="adminReturnsWrap" class="table-wrap"></div>
+        </div>
+        <div class="card" style="margin-top: 1.5rem">
+          <h3>Inventory Management</h3>
+          <div id="adminInventoryWrap" class="table-wrap"></div>
+        </div>
+      </section>
+    </main>
+
+    <div id="productModal" class="modal">
+      <div class="modal-box modal-lg">
+        <button class="modal-close" data-close="productModal">&times;</button>
+        <div id="productModalBody"></div>
+      </div>
+    </div>
+
+    <div id="compareModal" class="modal">
+      <div class="modal-box modal-lg">
+        <button class="modal-close" data-close="compareModal">&times;</button>
+        <h3>Side-by-Side Comparison</h3>
+        <div id="compareBody" class="table-wrap"></div>
+      </div>
+    </div>
+
+    <div id="invoiceModal" class="modal">
+      <div class="modal-box modal-lg">
+        <button class="modal-close" data-close="invoiceModal">&times;</button>
+        <div id="invoiceBody"></div>
+        <button
+          class="btn btn-primary"
+          style="margin-top: 1rem"
+          onclick="window.print()"
+        >
+          🖨️ Print / Save PDF
+        </button>
+      </div>
+    </div>
+
+    <div id="itemActionModal" class="modal">
+      <div class="modal-box">
+        <button class="modal-close" data-close="itemActionModal">
+          &times;
+        </button>
+        <div id="itemActionBody"></div>
+      </div>
+    </div>
+
+    <div id="cartModal" class="modal">
+      <div class="modal-box">
+        <button class="modal-close" data-close="cartModal">&times;</button>
+        <h3>Your Cart</h3>
+        <div id="cartItemsWrap"></div>
+
+        <div id="couponBox" class="coupon-apply-row" style="display: none">
+          <input
+            id="couponInput"
+            placeholder="Promo code (e.g. NEWYEAR20)"
+            style="text-transform: uppercase"
+          />
+          <button type="button" id="applyCouponBtn" class="btn btn-outline">
+            Apply
+          </button>
+        </div>
+        <div id="couponMsg" class="muted" style="margin: 0.35rem 0 0"></div>
+
+        <div id="cartSummary" class="cart-summary"></div>
+        <form id="checkoutForm" style="margin-top: 1rem; display: none">
+          <label
+            >Shipping Address
+            <textarea
+              id="shipAddress"
+              required
+              rows="2"
+              placeholder="Full address with city &amp; PIN code"
+            ></textarea>
+          </label>
+          <label
+            >Payment Method (Demo)
+            <select id="payMethod">
+              <option>UPI (Demo)</option>
+              <option>Credit / Debit Card (Demo)</option>
+              <option>Cash on Delivery</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-christmas btn-block">
+            Place Order &amp; Generate Tracking ID
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div id="authModal" class="modal">
+      <div class="modal-box">
+        <button class="modal-close" data-close="authModal">&times;</button>
+        <div class="auth-tabs">
+          <button class="tab-btn active" data-tab="customer">
+            Customer Login
+          </button>
+          <button class="tab-btn" data-tab="admin">Admin Login</button>
+          <button
+            class="tab-btn"
+            id="adminSetupTab"
+            data-tab="setup"
+            style="display: none"
+          >
+            First-Time Admin Setup
+          </button>
+        </div>
+
+        <form id="customerAuthForm" class="auth-form">
+          <p class="muted">
+            Sign in or create a buyer account using your Name and Email.
+          </p>
+          <label
+            >Full Name
+            <input id="custName" required placeholder="e.g. Rohan Verma"
+          /></label>
+          <label
+            >Email Address
+            <input
+              id="custEmail"
+              type="email"
+              required
+              placeholder="rohan@example.com"
+          /></label>
+          <button type="submit" class="btn btn-primary btn-block">
+            Continue as Customer
+          </button>
+        </form>
+
+        <form id="adminLoginForm" class="auth-form" style="display: none">
+          <p class="muted">
+            Administrator access (locked to the single owner account).
+          </p>
+          <label
+            >Admin Email
+            <input
+              id="admEmail"
+              type="email"
+              required
+              placeholder="admin@aeroforge.com"
+          /></label>
+          <label
+            >Password
+            <input id="admPass" type="password" required placeholder="••••••••"
+          /></label>
+          <button type="submit" class="btn btn-primary btn-block">
+            Sign In as Admin
+          </button>
+        </form>
+
+        <form id="adminSetupForm" class="auth-form" style="display: none">
+          <p class="muted">
+            No admin exists yet. Create the <strong>one and only</strong> admin
+            account—after this, setup locks permanently.
+          </p>
+          <label>Admin Name <input id="setupName" required /></label>
+          <label
+            >Admin Email <input id="setupEmail" type="email" required
+          /></label>
+          <label
+            >Password (min 6 chars)
+            <input id="setupPass" type="password" minlength="6" required
+          /></label>
+          <button type="submit" class="btn btn-christmas btn-block">
+            Create &amp; Lock Admin Account
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+    <script src="app.js"></script>
+    <script src="newyear.js"></script>
+  </body>
+</html>

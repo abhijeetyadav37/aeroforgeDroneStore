@@ -1,0 +1,19 @@
+# Only used for NEW Blueprint deploys; an existing Render service is unaffected.
+services:
+  - type: web
+    name: aeroforge-drone-store
+    runtime: node
+    buildCommand: npm install && npm run seed
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_NAME
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
