@@ -152,6 +152,7 @@ document
         body: JSON.stringify({
           name: document.getElementById("custName").value,
           email: document.getElementById("custEmail").value,
+          password: document.getElementById("custPass").value,
         }),
       });
       await saveSession(data.token, data.user);
