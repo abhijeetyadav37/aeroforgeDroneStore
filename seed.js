@@ -176,6 +176,10 @@ async function runSeed() {
 
     const adminEmail = (process.env.ADMIN_EMAIL || 'admin@aeroforge.com').toLowerCase();
     const adminName = process.env.ADMIN_NAME || 'AeroForge Admin';
+    if ((process.env.RENDER || process.env.NODE_ENV === 'production') && !process.env.ADMIN_PASSWORD) {
+      const { rows } = await pool.query("SELECT 1 FROM users WHERE role = 'admin'");
+      if (!rows.length) throw new Error('Set ADMIN_PASSWORD before the first live deploy');
+    }
     const adminPassword = process.env.ADMIN_PASSWORD || 'Admin@2026!';
 
     const existingAdmin = await pool.query("SELECT id, email FROM users WHERE role = 'admin' LIMIT 1");
