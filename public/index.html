@@ -12,6 +12,7 @@
     />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="newyear.css" />
+    <link rel="stylesheet" href="extras.css" />
   </head>
   <body>
     <canvas id="snowCanvas" aria-hidden="true"></canvas>
@@ -460,7 +461,7 @@
 
         <form id="customerAuthForm" class="auth-form">
           <p class="muted">
-            Sign in or create a buyer account using your Name and Email.
+            Sign in or create a buyer account using your Name, Email and Password.
           </p>
           <label
             >Full Name
@@ -473,6 +474,10 @@
               type="email"
               required
               placeholder="rohan@example.com"
+          /></label>
+          <label
+            >Password
+            <input id="custPass" type="password" minlength="8" required autocomplete="current-password" placeholder="At least 8 characters"
           /></label>
           <button type="submit" class="btn btn-primary btn-block">
             Continue as Customer
@@ -523,5 +528,6 @@
     <div id="toast" class="toast"></div>
     <script src="app.js"></script>
     <script src="newyear.js"></script>
+    <script src="extras.js"></script>
   </body>
 </html>
