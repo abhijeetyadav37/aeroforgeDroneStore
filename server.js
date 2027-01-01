@@ -9,6 +9,8 @@ const { Pool } = require("pg");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const LIVE = Boolean(process.env.RENDER) || process.env.NODE_ENV === "production";
+if (LIVE && !process.env.JWT_SECRET) throw new Error("Set JWT_SECRET before going live");
 const JWT_SECRET = process.env.JWT_SECRET || "aeroforge_dev_secret_key";
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
@@ -35,6 +37,17 @@ app.get("/healthz", (req, res) => res.send("ok"));
 app.use((req, res, next) =>
   req.path.toLowerCase().endsWith(".sql") ? res.sendStatus(404) : next(),
 );
+app.set("trust proxy", 1);
+// Slow down password guessing: 30 sign-in attempts per 15 minutes per visitor
+const attempts = new Map();
+setInterval(() => attempts.clear(), 15 * 60 * 1000).unref();
+app.use("/api/auth", (req, res, next) => {
+  if (req.method !== "POST") return next();
+  const count = (attempts.get(req.ip) || 0) + 1;
+  attempts.set(req.ip, count);
+  if (count > 30) return res.status(429).json({ error: "Too many attempts. Try again in 15 minutes." });
+  next();
+});
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
@@ -129,13 +142,16 @@ app.post("/api/auth/admin-setup", async (req, res) => {
 
 app.post("/api/auth/customer", async (req, res) => {
   try {
-    const { name, email } = req.body;
+    const { name, email, password } = req.body;
+    if (typeof password !== "string" || password.length < 8) {
+      return res.status(400).json({ error: "Password of at least 8 characters is required" });
+    }
     if (!email || !email.includes("@")) {
       return res.status(400).json({ error: "Valid email is required" });
     }
     const cleanEmail = email.trim().toLowerCase();
     const existing = await pool.query(
-      "SELECT id, name, email, role FROM users WHERE email = $1",
+      "SELECT id, name, email, role, password_hash, has_password FROM users WHERE email = $1",
       [cleanEmail],
     );
 
@@ -146,6 +162,16 @@ app.post("/api/auth/customer", async (req, res) => {
           .status(403)
           .json({ error: "Use Admin Login for administrator accounts." });
       }
+      if (user.has_password) {
+        if (!(await bcrypt.compare(password, user.password_hash))) {
+          return res.status(401).json({ error: "Wrong email or password" });
+        }
+      } else {
+        // Account made before passwords existed: the first sign-in sets one
+        await pool.query("UPDATE users SET password_hash = $1, has_password = true WHERE id = $2", [await bcrypt.hash(password, 10), user.id]);
+      }
+      delete user.password_hash;
+      delete user.has_password;
       if (name && name.trim() && name.trim() !== user.name) {
         const updated = await pool.query(
           "UPDATE users SET name = $1 WHERE id = $2 RETURNING id, name, email, role",
@@ -165,13 +191,10 @@ app.post("/api/auth/customer", async (req, res) => {
         .status(400)
         .json({ error: "Name is required for new customers" });
     }
-    const placeholderHash = await bcrypt.hash(
-      crypto.randomBytes(16).toString("hex"),
-      8,
-    );
+    const passwordHash = await bcrypt.hash(password, 10);
     const created = await pool.query(
-      "INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, 'customer') RETURNING id, name, email, role",
-      [name.trim(), cleanEmail, placeholderHash],
+      "INSERT INTO users (name, email, password_hash, role, has_password) VALUES ($1, $2, $3, 'customer', true) RETURNING id, name, email, role",
+      [name.trim(), cleanEmail, passwordHash],
     );
     const user = created.rows[0];
     const token = jwt.sign(user, JWT_SECRET, { expiresIn: "7d" });
@@ -999,6 +1022,10 @@ app.use((err, req, res, next) => {
   const status = err.status || 500;
   res.status(status).json({ error: status < 500 ? "Invalid request" : "Something went wrong" });
 });
+
+pool
+  .query("ALTER TABLE users ADD COLUMN IF NOT EXISTS has_password BOOLEAN NOT NULL DEFAULT false")
+  .catch((err) => console.error("Password column setup failed:", err.message));
 
 app.listen(PORT, () =>
   console.log(`🚁 AeroForge running at http://localhost:${PORT}`),
